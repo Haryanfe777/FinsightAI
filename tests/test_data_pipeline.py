@@ -24,40 +24,47 @@ class TestSecFetcher:
         assert list(_ensure_iterable("10-K")) == ["10-K"]
         assert list(_ensure_iterable(("10-K", "10-Q"))) == ["10-K", "10-Q"]
 
-    def test_returns_full_text_and_builds_query(self):
+    def test_quotes_form_types_and_concatenates_sections(self):
         with patch("sec_api.QueryApi") as q_cls, patch("sec_api.ExtractorApi") as x_cls:
             q_cls.return_value.get_filings.return_value = {"filings": [self._filing()]}
-            x_cls.return_value.get_document_text.return_value = "Item 1A. Risk Factors ..."
+            x_cls.return_value.get_section.side_effect = lambda url, item, fmt: f"text of {item}"
             out = fetch_latest_filings_text("aapl", "key", form_types=("10-K",), limit=1)
 
         query = q_cls.return_value.get_filings.call_args[0][0]
-        assert "ticker:aapl AND (formType:10-K)" in query["query"]["query_string"]["query"]
+        # Unquoted, formType:10-K also matches 8-K filings.
+        assert 'ticker:aapl AND (formType:"10-K")' in query["query"]["query_string"]["query"]
         assert query["size"] == 1
-        assert out == [
-            {
-                "text": "Item 1A. Risk Factors ...",
-                "ticker": "AAPL",
-                "filing_type": "10-K",
-                "filed_at": "2024-01-15",
-                "accession_no": "0001",
-                "source_url": "https://sec.gov/f1",
-                "title": "Annual report",
-            }
-        ]
+        items = [c.args[1] for c in x_cls.return_value.get_section.call_args_list]
+        assert items == ["1", "1A", "7", "7A", "8"]
+        text = out[0]["text"]
+        assert "Item 1A. Risk Factors\ntext of 1A" in text
+        assert "Item 8. Financial Statements and Supplementary Data\ntext of 8" in text
+        assert out[0]["ticker"] == "AAPL" and out[0]["title"] == "Annual report"
 
-    def test_falls_back_to_risk_factors_then_skips(self):
+    def test_10q_uses_10q_sections(self):
+        with patch("sec_api.QueryApi") as q_cls, patch("sec_api.ExtractorApi") as x_cls:
+            q_cls.return_value.get_filings.return_value = {"filings": [self._filing(form="10-Q")]}
+            x_cls.return_value.get_section.return_value = "body"
+            fetch_latest_filings_text("MSFT", "key", form_types=("10-Q",))
+
+        items = [c.args[1] for c in x_cls.return_value.get_section.call_args_list]
+        assert items == ["part1item1", "part1item2", "part1item3", "part2item1a"]
+
+    def test_missing_sections_skipped_and_empty_filings_dropped(self):
+        def section(url, item, fmt):
+            if url == "u2" or item != "1A":
+                raise RuntimeError("404 section not found")
+            return "Risk factors only"
+
         with patch("sec_api.QueryApi") as q_cls, patch("sec_api.ExtractorApi") as x_cls:
             q_cls.return_value.get_filings.return_value = {
                 "filings": [self._filing(url="u1"), self._filing(url="u2")]
             }
-            extractor = x_cls.return_value
-            extractor.get_document_text.side_effect = RuntimeError("not available")
-            # First filing: section fallback works. Second: both fail, so it is skipped.
-            extractor.get_section.side_effect = ["Risk factors only", RuntimeError("nope")]
+            x_cls.return_value.get_section.side_effect = section
             out = fetch_latest_filings_text("MSFT", "key")
 
-        assert [o["text"] for o in out] == ["Risk factors only"]
-        extractor.get_section.assert_any_call("u1", "1A", "text")
+        assert len(out) == 1
+        assert out[0]["text"] == "Item 1A. Risk Factors\nRisk factors only"
 
 
 class TestNewsFetcher:
