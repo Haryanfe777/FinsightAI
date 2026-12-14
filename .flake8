@@ -1,0 +1,15 @@
+[flake8]
+max-line-length = 120
+# E203/W503 conflict with black; B008 flags FastAPI's Depends() defaults, which is the intended pattern.
+extend-ignore = E203, W503, B008
+exclude = .git, __pycache__, venv, .venv, htmlcov, build, dist
+per-file-ignores =
+    # Tests and scripts put the project root on sys.path before importing it.
+    tests/*: E402
+    scripts/*: E402
+    test_enhancements.py: E402
+    # Streamlit entry points add the project root to sys.path before importing it.
+    ui/*: E402
+    # Persona and system prompts are long natural-language strings.
+    rag_engine/qa.py: E501
+    rag_engine/llm.py: E501

@@ -1,0 +1,146 @@
+{
+  "dataset": "FinanceBench open-source subset (PatronusAI), 10-K and 10-Q questions",
+  "n_questions": 127,
+  "n_documents": 72,
+  "n_chunks_indexed": 37185,
+  "top_k": 6,
+  "hit_rule": "a retrieved chunk overlaps a gold evidence page by >= 100 chars",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "runtime_seconds": 3742.6,
+  "results": {
+    "shipped_rerank": {
+      "hit@6": 0.5039,
+      "hit@6_95ci": [
+        0.4173,
+        0.5906
+      ],
+      "mrr@6": 0.3012,
+      "evidence_page_recall@6": 0.4514,
+      "breakdown": {
+        "doc_type=10k": {
+          "n": 112,
+          "hit@6": 0.4821
+        },
+        "doc_type=10q": {
+          "n": 15,
+          "hit@6": 0.6667
+        },
+        "question_type=domain-relevant": {
+          "n": 50,
+          "hit@6": 0.38
+        },
+        "question_type=metrics-generated": {
+          "n": 50,
+          "hit@6": 0.6
+        },
+        "question_type=novel-generated": {
+          "n": 27,
+          "hit@6": 0.5556
+        }
+      }
+    },
+    "shipped_no_rerank": {
+      "hit@6": 0.4961,
+      "hit@6_95ci": [
+        0.4094,
+        0.5827
+      ],
+      "mrr@6": 0.3192,
+      "evidence_page_recall@6": 0.4396,
+      "breakdown": {
+        "doc_type=10k": {
+          "n": 112,
+          "hit@6": 0.4732
+        },
+        "doc_type=10q": {
+          "n": 15,
+          "hit@6": 0.6667
+        },
+        "question_type=domain-relevant": {
+          "n": 50,
+          "hit@6": 0.36
+        },
+        "question_type=metrics-generated": {
+          "n": 50,
+          "hit@6": 0.6
+        },
+        "question_type=novel-generated": {
+          "n": 27,
+          "hit@6": 0.5556
+        }
+      }
+    },
+    "dense_top_k": {
+      "hit@6": 0.5039,
+      "hit@6_95ci": [
+        0.4173,
+        0.5906
+      ],
+      "mrr@6": 0.3219,
+      "evidence_page_recall@6": 0.4488,
+      "breakdown": {
+        "doc_type=10k": {
+          "n": 112,
+          "hit@6": 0.4732
+        },
+        "doc_type=10q": {
+          "n": 15,
+          "hit@6": 0.7333
+        },
+        "question_type=domain-relevant": {
+          "n": 50,
+          "hit@6": 0.34
+        },
+        "question_type=metrics-generated": {
+          "n": 50,
+          "hit@6": 0.62
+        },
+        "question_type=novel-generated": {
+          "n": 27,
+          "hit@6": 0.5926
+        }
+      }
+    },
+    "rerank_top_k": {
+      "hit@6": 0.5197,
+      "hit@6_95ci": [
+        0.4331,
+        0.6063
+      ],
+      "mrr@6": 0.3146,
+      "evidence_page_recall@6": 0.4764,
+      "breakdown": {
+        "doc_type=10k": {
+          "n": 112,
+          "hit@6": 0.5
+        },
+        "doc_type=10q": {
+          "n": 15,
+          "hit@6": 0.6667
+        },
+        "question_type=domain-relevant": {
+          "n": 50,
+          "hit@6": 0.38
+        },
+        "question_type=metrics-generated": {
+          "n": 50,
+          "hit@6": 0.62
+        },
+        "question_type=novel-generated": {
+          "n": 27,
+          "hit@6": 0.5926
+        }
+      }
+    },
+    "paired_difference_rerank_minus_no_rerank": {
+      "hit@6": 0.0079,
+      "95ci": [
+        -0.0787,
+        0.0945
+      ],
+      "questions_only_rerank_hits": 17,
+      "questions_only_no_rerank_hits": 16
+    }
+  }
+}

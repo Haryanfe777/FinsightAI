@@ -1,0 +1,23 @@
+# Coverage settings live here: coverage.py does not read pytest.ini.
+[run]
+source = .
+omit =
+    */tests/*
+    */eval/*
+    */site-packages/*
+    */venv/*
+    .venv/*
+    __pycache__/*
+    setup.py
+
+[report]
+precision = 2
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    raise AssertionError
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    if TYPE_CHECKING:
+    @abstractmethod
+
