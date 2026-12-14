@@ -241,3 +241,49 @@ class TestProviderFallback:
         assert gemini.generate.called
         assert result["answer"].startswith("Gross margin was 40%")
         assert result["model_route"] == "NARRATIVE"
+
+    def test_failed_call_falls_back_to_other_provider(self):
+        """A configured provider that fails at call time (e.g. quota) must not yield an empty answer."""
+        from config.settings import Settings
+
+        gemini, deepseek = MagicMock(), MagicMock()
+        gemini.provider, deepseek.provider = "gemini", "deepseek"
+        gemini.generate.return_value = ""  # e.g. 429 quota exhausted, logged and swallowed
+        deepseek.generate.return_value = "Risks include supply concentration [1]."
+
+        item = {
+            "text": "Risk factors: supply concentration.",
+            "score": 0.9,
+            "metadata": {"source_type": "filing", "section": "Risk Factors", "title": "10-K"},
+        }
+        long_question = "Describe the main risk factors in the latest filing " + "in detail " * 10
+        with (
+            patch("rag_engine.qa.Retriever") as retriever_cls,
+            patch(
+                "rag_engine.qa.LLMClient",
+                side_effect=lambda p: gemini if p == "gemini" else deepseek,
+            ),
+        ):
+            retriever_cls.return_value.retrieve.return_value = [item]
+            result = answer_question(Settings(), vector_subdir="TEST", question=long_question)
+
+        assert result["answer"].startswith("Risks include supply concentration")
+        assert result["model_route"] == "NUMERIC"
+
+    def test_all_providers_failing_gives_clear_message(self):
+        from config.settings import Settings
+
+        dead = MagicMock()
+        dead.provider = "gemini"
+        dead.generate.return_value = ""
+        item = {"text": "x", "score": 0.9, "metadata": {"source_type": "filing", "section": "MD&A"}}
+        with (
+            patch("rag_engine.qa.Retriever") as retriever_cls,
+            patch("rag_engine.qa.LLMClient", return_value=dead),
+        ):
+            retriever_cls.return_value.retrieve.return_value = [item]
+            result = answer_question(
+                Settings(), vector_subdir="TEST", question="What are the risks?"
+            )
+
+        assert "No answer was generated" in result["answer"]

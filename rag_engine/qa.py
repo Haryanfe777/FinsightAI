@@ -350,6 +350,22 @@ def answer_question(
         logger.error("No available LLM provider for the selected strategy.")
         final_answer = "LLM provider is not available. Please configure API keys and retry."
 
+    # A provider that is configured can still fail at call time (quota, billing, outage), which
+    # returns an empty string. Retry once with the other provider before giving up.
+    if not final_answer.strip() and (gemini or deepseek):
+        backup = deepseek if strategy == "NARRATIVE" else gemini
+        if backup is None or (gemini and deepseek and strategy == "BOTH"):
+            backup = deepseek or gemini
+        logger.warning("Primary LLM returned no answer; retrying with %s", backup.provider)
+        final_answer = backup.generate(prompt, system_prompt=sys_prompt, temperature=0.2)
+        if final_answer.strip():
+            strategy = "NUMERIC" if backup is deepseek else "NARRATIVE"
+    if not final_answer.strip():
+        final_answer = (
+            "No answer was generated: the language model calls failed. "
+            "Check the API keys, quota and billing for the configured providers."
+        )
+
     return {
         "answer": final_answer.strip(),
         "context": items,

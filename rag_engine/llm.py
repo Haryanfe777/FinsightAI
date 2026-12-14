@@ -134,7 +134,9 @@ class LLMClient:
             # Use system_instruction instead of a 'system' role (Gemini expects roles: user/model)
             model = self._client.GenerativeModel(self.model, system_instruction=system_prompt)
             try:
-                resp = model.generate_content(prompt)
+                resp = model.generate_content(
+                    prompt, generation_config={"temperature": temperature}
+                )
                 return resp.text or ""
             except Exception as e:
                 logger.error(f"Gemini error: {e}")

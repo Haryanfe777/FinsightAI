@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `answer_question` crashed on any context mentioning "gross margin": the keyword alternation in `extract_percentage` was not grouped, so the regex matched without capturing a number. Currency extractors could also parse a lone comma. All extractors now stay within one sentence and return nothing rather than a number from an unrelated sentence.
 - Grounding score with the reranker on: cross-encoder logits were averaged and clamped, so scores were almost always 0.0 or 1.0. Logits now go through a sigmoid.
 - LLM routing matched triggers as substrings ("pe" in "operating", "ratio" in "operations"), sending most questions down the numeric route. Triggers now match whole words, plurals included.
+- Gemini never worked with the pinned `google-generativeai==0.3.2`, which does not support the `system_instruction` argument the client uses. Pinned 0.8.6 (verified against the live API). Gemini calls now also honour the temperature setting.
+- When a configured provider fails at call time (quota, billing, outage), the answer is retried once with the other provider instead of coming back empty; if both fail, the user gets a clear message.
 - With only a Gemini key configured, numeric questions returned "LLM provider is not available". Each route now falls back to the other configured provider.
 - Stale API tests updated; the rate-limit test now asserts that the 6th `/ingest` call in a minute returns 429.
 
